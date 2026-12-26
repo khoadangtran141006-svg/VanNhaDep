@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 
 var b = WebApplication.CreateBuilder(args);
 string Env(string k) => Environment.GetEnvironmentVariable(k) is { Length: > 0 } v ? v : throw new Exception($"Thiếu biến môi trường {k}");
@@ -14,11 +15,12 @@ var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Env("JWT_KEY")));
 var email = Env("ADMIN_EMAIL");
 var password = Env("ADMIN_PASSWORD");
 
-b.Services.AddDbContext<Db>(o => o.UseNpgsql(Env("DATABASE_URL")));
+b.Services.AddDbContext<Db>(o => o.UseNpgsql(ToNpgsql(Env("DATABASE_URL"))));
 b.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
     o.TokenValidationParameters = new() { IssuerSigningKey = key, ValidateIssuer = false, ValidateAudience = false });
 b.Services.AddAuthorization();
-b.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(Env("FRONTEND_URL").TrimEnd('/')).AllowAnyHeader().AllowAnyMethod()));
+b.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(Env("FRONTEND_URL")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(u => u.TrimEnd('/')).ToArray()).AllowAnyHeader().AllowAnyMethod()));
 var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
 b.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
@@ -38,11 +40,13 @@ using (var s = app.Services.CreateScope())
             "Title" text NOT NULL, "Content" text NOT NULL,
             "Images" text[] NOT NULL, "CreatedAt" timestamp with time zone NOT NULL);
         """);
-    db.Seed();
+    if (Environment.GetEnvironmentVariable("SEED_DEMO") != "false") db.Seed();
 }
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapGet("/api/health", () => Results.Ok("ok"));
 
 app.MapPost("/api/login", (Login l) =>
 {
@@ -149,6 +153,24 @@ app.MapDelete("/api/news/{id:int}", async (int id, Db db) =>
     await db.News.Where(n => n.Id == id).ExecuteDeleteAsync() > 0 ? Results.NoContent() : Results.NotFound()).RequireAuthorization();
 
 app.Run();
+
+// Cho phep dan thang chuoi postgresql://... cua Neon, hoac dang Host=...;Database=...
+static string ToNpgsql(string value)
+{
+    value = value.Trim();
+    if (!value.StartsWith("postgres://") && !value.StartsWith("postgresql://")) return value;
+    var uri = new Uri(value);
+    var user = uri.UserInfo.Split(':', 2);
+    return new NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.Port > 0 ? uri.Port : 5432,
+        Database = uri.AbsolutePath.TrimStart('/'),
+        Username = Uri.UnescapeDataString(user[0]),
+        Password = user.Length > 1 ? Uri.UnescapeDataString(user[1]) : "",
+        SslMode = SslMode.Require
+    }.ConnectionString;
+}
 
 async Task<string?> Upload(IFormFileCollection files, List<string> images)
 {

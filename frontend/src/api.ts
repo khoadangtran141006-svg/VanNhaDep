@@ -5,7 +5,7 @@ export interface House {
   nearSchool: boolean; nearMarket: boolean; nearHospital: boolean; nearSupermarket: boolean; central: boolean; images: string[]
 }
 export interface NewsItem { id: number; title: string; content: string; images: string[]; createdAt: string }
-export const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+export const API = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
 export const DISTRICTS = ['Quận 1','Quận 3','Quận 4','Quận 5','Quận 6','Quận 7','Quận 8','Quận 10','Quận 11','Quận 12','Bình Thạnh','Bình Tân','Gò Vấp','Phú Nhuận','Tân Bình','Tân Phú','TP. Thủ Đức','Bình Chánh','Cần Giờ','Củ Chi','Hóc Môn','Nhà Bè']
 export const TYPES = ['Nhà mặt phố','Nhà liền kề','Biệt thự','Căn hộ','Đất nền']
 export const PHONE = '0938 295 519'

@@ -8,11 +8,12 @@
 Đổi số điện thoại ở `frontend/src/api.ts`. Ảnh trong `frontend/public` được cắt từ ảnh mẫu, hãy thay bằng ảnh thật.
 
 ## Deploy
-1. **Neon**: tạo database. Đổi chuỗi kết nối sang dạng
-   `Host=...neon.tech;Database=neondb;Username=...;Password=...;SSL Mode=Require`
-2. **Render**: New Web Service, Root Directory `backend`, Runtime Docker.
-   Biến môi trường: DATABASE_URL, JWT_KEY, ADMIN_EMAIL, ADMIN_PASSWORD, CLOUDINARY_URL, FRONTEND_URL (địa chỉ Vercel).
-3. **Vercel**: Root Directory `frontend`, preset Vite, biến `VITE_API_URL` = địa chỉ Render.
+1. **Neon**: tạo project (Singapore), copy chuỗi `postgresql://...` (tắt Connection pooling).
+2. **Render**: New > Blueprint > chọn repo (đọc `render.yaml`), điền DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD, CLOUDINARY_URL, FRONTEND_URL.
+3. **Vercel**: Root Directory `frontend`, biến `VITE_API_URL` = địa chỉ Render.
+4. Sửa FRONTEND_URL trên Render thành địa chỉ Vercel (nhiều địa chỉ cách nhau bằng dấu phẩy).
+
+Đặt `SEED_DEMO=false` trên Render để không tạo lại tin mẫu.
 
 ## Lưu ý
 - Bảng được tạo bằng EnsureCreated. Khi đổi cấu trúc dữ liệu cần chuyển sang EF Migrations.
