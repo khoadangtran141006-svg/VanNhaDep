@@ -1,0 +1,21 @@
+name: vangoodhouse
+services:
+  db:
+    image: postgres:17
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: vangoodhouse }
+    volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 3s, retries: 20 }
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: Host=db;Database=vangoodhouse;Username=postgres;Password=postgres
+      FRONTEND_URL: http://localhost:5174
+    ports: ["8080:8080"]
+    depends_on: { db: { condition: service_healthy } }
+  web:
+    build:
+      context: ./frontend
+      args: { VITE_API_URL: "http://localhost:8080" }
+    ports: ["5174:80"]
+volumes: { pg: {} }
