@@ -11,7 +11,7 @@ export const TYPES = ['Nhà mặt phố','Nhà liền kề','Biệt thự','Căn
 export const PHONE = '0938 295 519'
 export const ZALO = 'https://zalo.me/0938295519'
 // TODO: thay bang link trang TikTok cua Mây Xanh, vi du https://www.tiktok.com/@ten_tai_khoan
-export const TIKTOK = 'https://www.tiktok.com/@mayxanh20?_r=1&_t=ZS-9CXoWhFY8VI' + encodeURIComponent('Mây Xanh')
+export const TIKTOK = 'https://www.tiktok.com/@mayxanh20'
 
 export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = sessionStorage.getItem('token')
